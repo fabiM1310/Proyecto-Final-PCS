@@ -19,11 +19,19 @@ public class Usuario {
         return this.username.equals(user) && this.contrasena.equals(pass);
     }
 
+    public String getIdUsuario() {
+        return idUsuario;
+    }
+
     public String getRol() {
         return rol;
     }
 
     public String getNombre() {
         return nombre;
+    }
+
+    public String getUsername() {
+        return username;
     }
 }

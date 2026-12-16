@@ -3,8 +3,6 @@ package com.mycompany.proyectofinalpcs;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.util.ArrayList;
-import java.util.List;
 
 public class VentanaPuntoVenta extends JFrame {
     private JComboBox<String> comboProductos;
@@ -12,17 +10,19 @@ public class VentanaPuntoVenta extends JFrame {
     private JTextArea txtOrdenActual;
     private JLabel lblTotal;
     private Pedido pedidoActual;
-    private static List<Pedido> listaPedidosGlobal = new ArrayList<>();
+    private PedidoDAO pedidoDAO;
     private static int contadorPedidos = 1044;
 
     public VentanaPuntoVenta(Usuario usuario) {
+        pedidoDAO = new PedidoDAO();
+
         setTitle("FideBurguesas - Punto de Venta (Tomar Pedido)");
         setSize(450, 450);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(null);
 
-        pedidoActual = new Pedido("P-" + contadorPedidos++, usuario.getNombre());
+        pedidoActual = new Pedido("P-" + (contadorPedidos++) + "-" + (System.currentTimeMillis() % 10000), usuario.getIdUsuario());
 
         JLabel lblProd = new JLabel("Producto:");
         lblProd.setBounds(20, 20, 80, 25);
@@ -93,18 +93,18 @@ public class VentanaPuntoVenta extends JFrame {
         btnEnviarCocina.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (pedidoActual.getTotal() == 0.0) {
-                    JOptionPane.showMessageDialog(null, "La orden está vacía.", "Advertencia", JOptionPane.WARNING_MESSAGE);
-                    return;
+                try {
+                    if (pedidoActual.getTotal() == 0.0) {
+                        throw new FideBurguesasExcepcion("La orden está vacía.");
+                    }
+                    pedidoDAO.guardarPedido(pedidoActual);
+                    ClienteRedPedido.enviarNotificacion("Nuevo pedido enviado a cocina: " + pedidoActual.getIdPedido() + " por ₡" + pedidoActual.getTotal());
+                    JOptionPane.showMessageDialog(null, "¡Pedido guardado y enviado a cocina exitosamente!");
+                    dispose();
+                } catch (FideBurguesasExcepcion ex) {
+                    JOptionPane.showMessageDialog(null, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
                 }
-                listaPedidosGlobal.add(pedidoActual);
-                JOptionPane.showMessageDialog(null, "¡Pedido enviado a cocina exitosamente!");
-                dispose();
             }
         });
-    }
-
-    public static List<Pedido> getListaPedidosGlobal() {
-        return listaPedidosGlobal;
     }
 }

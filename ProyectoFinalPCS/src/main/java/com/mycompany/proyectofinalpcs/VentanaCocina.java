@@ -1,17 +1,22 @@
-
 package com.mycompany.proyectofinalpcs;
 
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.ArrayList;
 import java.util.List;
 
 public class VentanaCocina extends JFrame {
     private JList<String> listaPedidosUI;
     private DefaultListModel<String> modeloLista;
     private JButton btnMarcarListo;
+    private PedidoDAO pedidoDAO;
+    private List<Pedido> pedidosPendientesCache;
 
     public VentanaCocina() {
+        pedidoDAO = new PedidoDAO();
+        pedidosPendientesCache = new ArrayList<>();
+
         setTitle("FideBurguesas - Monitor de Cocina");
         setSize(450, 350);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -38,21 +43,16 @@ public class VentanaCocina extends JFrame {
             @Override
             public void actionPerformed(ActionEvent e) {
                 int index = listaPedidosUI.getSelectedIndex();
-                if (index != -1) {
-                    List<Pedido> pedidos = VentanaPuntoVenta.getListaPedidosGlobal();
-                    // Buscar pedido pendiente
-                    int contador = 0;
-                    for (Pedido p : pedidos) {
-                        if (p.getEstado().equals("Pendiente")) {
-                            if (contador == index) {
-                                p.setEstado("Listo");
-                                break;
-                            }
-                            contador++;
-                        }
+                if (index != -1 && index < pedidosPendientesCache.size()) {
+                    try {
+                        Pedido seleccionado = pedidosPendientesCache.get(index);
+                        pedidoDAO.actualizarEstadoPedido(seleccionado.getIdPedido(), "Listo");
+                        ClienteRedPedido.enviarNotificacion("Pedido marcado como LISTO en cocina: " + seleccionado.getIdPedido());
+                        cargarPedidosPendientes();
+                        JOptionPane.showMessageDialog(null, "Pedido marcado como Listo.");
+                    } catch (FideBurguesasExcepcion ex) {
+                        JOptionPane.showMessageDialog(null, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
                     }
-                    cargarPedidosPendientes();
-                    JOptionPane.showMessageDialog(null, "Pedido marcado como Listo.");
                 } else {
                     JOptionPane.showMessageDialog(null, "Seleccione un pedido de la lista.", "Advertencia", JOptionPane.WARNING_MESSAGE);
                 }
@@ -62,11 +62,13 @@ public class VentanaCocina extends JFrame {
 
     private void cargarPedidosPendientes() {
         modeloLista.clear();
-        List<Pedido> pedidos = VentanaPuntoVenta.getListaPedidosGlobal();
-        for (Pedido p : pedidos) {
-            if (p.getEstado().equals("Pendiente")) {
+        try {
+            pedidosPendientesCache = pedidoDAO.obtenerPedidosPendientes();
+            for (Pedido p : pedidosPendientesCache) {
                 modeloLista.addElement("Pedido: " + p.getIdPedido() + " - Total: ₡" + p.getTotal() + " [" + p.getEstado() + "]");
             }
+        } catch (FideBurguesasExcepcion ex) {
+            JOptionPane.showMessageDialog(null, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 }

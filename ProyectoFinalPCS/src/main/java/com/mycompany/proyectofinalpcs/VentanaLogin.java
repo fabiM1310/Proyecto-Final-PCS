@@ -3,19 +3,16 @@ package com.mycompany.proyectofinalpcs;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import java.util.ArrayList;
-import java.util.List;
 
 public class VentanaLogin extends JFrame {
     private JTextField txtUsuario;
     private JPasswordField txtContrasena;
     private JButton btnIngresar;
     private JButton btnRegistrar;
-    private List<Usuario> usuariosRegistrados;
+    private UsuarioDAO usuarioDAO;
 
     public VentanaLogin() {
-        usuariosRegistrados = new ArrayList<>();
-        usuariosRegistrados.add(new Usuario("1", "Ana García", "anagarcia", "1234", "Cajero"));
+        usuarioDAO = new UsuarioDAO();
 
         setTitle("FideBurguesas - Inicio de Sesión");
         setSize(340, 230);
@@ -51,20 +48,14 @@ public class VentanaLogin extends JFrame {
             @Override
             public void actionPerformed(ActionEvent e) {
                 try {
-                    String user = txtUsuario.getText();
-                    String pass = new String(txtContrasena.getPassword());
+                    String user = txtUsuario.getText().trim();
+                    String pass = new String(txtContrasena.getPassword()).trim();
 
                     if (user.isEmpty() || pass.isEmpty()) {
                         throw new FideBurguesasExcepcion("Debe llenar todos los campos.");
                     }
 
-                    Usuario encontrado = null;
-                    for (Usuario u : usuariosRegistrados) {
-                        if (u.validarCredenciales(user, pass)) {
-                            encontrado = u;
-                            break;
-                        }
-                    }
+                    Usuario encontrado = usuarioDAO.iniciarSesion(user, pass);
 
                     if (encontrado != null) {
                         JOptionPane.showMessageDialog(null, "¡Bienvenido(a) " + encontrado.getNombre() + "!");
@@ -104,19 +95,22 @@ public class VentanaLogin extends JFrame {
         int opcion = JOptionPane.showConfirmDialog(this, formulario, "Registro de Nuevo Usuario", JOptionPane.OK_CANCEL_OPTION);
 
         if (opcion == JOptionPane.OK_OPTION) {
-            String nombre = txtNombre.getText().trim();
-            String user = txtNuevoUser.getText().trim();
-            String pass = new String(txtNuevaPass.getPassword()).trim();
-            String rol = (String) comboRol.getSelectedItem();
+            try {
+                String nombre = txtNombre.getText().trim();
+                String user = txtNuevoUser.getText().trim();
+                String pass = new String(txtNuevaPass.getPassword()).trim();
+                String rol = (String) comboRol.getSelectedItem();
 
-            if (nombre.isEmpty() || user.isEmpty() || pass.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Todos los campos son obligatorios.", "Error", JOptionPane.ERROR_MESSAGE);
-                return;
+                if (nombre.isEmpty() || user.isEmpty() || pass.isEmpty()) {
+                    throw new FideBurguesasExcepcion("Todos los campos son obligatorios.");
+                }
+
+                Usuario nuevoUsuario = new Usuario("0", nombre, user, pass, rol);
+                usuarioDAO.registrarUsuario(nuevoUsuario, pass);
+                JOptionPane.showMessageDialog(this, "Usuario registrado exitosamente. Ya puede iniciar sesión.");
+            } catch (FideBurguesasExcepcion ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             }
-
-            String idGenerado = String.valueOf(usuariosRegistrados.size() + 1);
-            usuariosRegistrados.add(new Usuario(idGenerado, nombre, user, pass, rol));
-            JOptionPane.showMessageDialog(this, "Usuario registrado exitosamente. Ya puede iniciar sesión.");
         }
     }
 }

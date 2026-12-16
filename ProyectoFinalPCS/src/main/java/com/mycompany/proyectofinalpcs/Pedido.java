@@ -27,6 +27,10 @@ public class Pedido {
         this.estado = estado;
     }
 
+    public void setTotal(double total) {
+        this.total = total;
+    }
+
     public String getEstado() {
         return estado;
     }
@@ -37,5 +41,13 @@ public class Pedido {
 
     public String getIdPedido() {
         return idPedido;
+    }
+
+    public String getIdUsuario() {
+        return idUsuario;
+    }
+
+    public List<DetallePedido> getDetalles() {
+        return detalles;
     }
 }

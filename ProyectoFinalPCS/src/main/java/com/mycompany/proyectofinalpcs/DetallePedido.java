@@ -13,6 +13,10 @@ public class DetallePedido {
         this.subtotal = cantidad * precioUnitario;
     }
 
+    public String getIdDetalle() {
+        return idDetalle;
+    }
+
     public double getSubtotal() {
         return subtotal;
     }
